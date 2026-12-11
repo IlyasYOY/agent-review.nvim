@@ -10,7 +10,7 @@ or depend on personal Codex/OpenCode configuration.
 
 ## Requirements
 
-- Neovim 0.11 or newer
+- Neovim 0.13 or newer (use [v0.1.0](https://github.com/IlyasYOY/agent-review.nvim/tree/v0.1.0) with Neovim 0.11 or 0.12)
 - `codex` and/or `opencode` for the corresponding runner
 - `vim-dispatch` is optional
 
@@ -21,16 +21,13 @@ errors.
 
 ## Installation
 
-With Neovim 0.12 or newer, use the built-in `vim.pack`:
+With the built-in `vim.pack`:
 
 ```lua
 vim.pack.add {
     { src = "https://github.com/IlyasYOY/agent-review.nvim" },
 }
 ```
-
-Neovim 0.11 users should install the plugin with lazy.nvim or another package
-manager.
 
 With lazy.nvim:
 
@@ -154,13 +151,15 @@ reference.
 
 ```sh
 make check
-make test NVIM_VERSION=v0.11.7
-make test NVIM_VERSION=v0.12.5
-make test NVIM_VERSION=nightly
+make test TEST_FILE=test/compiler_spec.lua
 ```
 
 `make check` runs non-mutating StyLua and Luacheck checks, isolated headless
-Neovim specs, and Vim help/tag validation.
+Neovim specs, and Vim help/tag validation. The suite uses the Neovim test
+harness pinned to the same release as the binary (`v0.13.0` by default). Set
+`NVIM_PRG` to use an existing matching binary.
+The suite uses the Neovim test harness pinned to the same release as the binary
+(`v0.13.0` by default). Set `NVIM_PRG` to use an existing matching binary.
 
 ## License
 
