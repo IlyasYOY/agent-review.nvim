@@ -2,15 +2,17 @@
 
 STYLUA ?= stylua
 LUACHECK ?= luacheck
-NVIM ?= nvim
-NVIM_VERSION ?=
+NVIM_VERSION ?= v0.13.0
+NVIM_TEST_VERSION ?= $(NVIM_VERSION)
+TEST_FILE ?= test
+TEST_FILTER ?=
 DEPDIR ?= .test-deps
 CURL ?= curl -fL --retry 5 --retry-delay 5 --retry-connrefused --create-dirs
 TEST_HOME ?= $(CURDIR)/.test-home
 TEST_WORK ?= $(CURDIR)/.test-work
 TEST_HELP_DIR := $(TEST_WORK)/help/doc
-TEST_ENV := AGENT_REVIEW_TEST_HOME=$(TEST_HOME) AGENT_REVIEW_TEST_WORK=$(TEST_WORK) XDG_CONFIG_HOME=$(TEST_HOME)/config XDG_DATA_HOME=$(TEST_HOME)/data XDG_CACHE_HOME=$(TEST_HOME)/cache XDG_STATE_HOME=$(TEST_HOME)/state NVIM_LOG_FILE=$(TEST_WORK)/nvim.log
-LUA_FILES := lua plugin tests
+TEST_ENV := XDG_CONFIG_HOME=$(TEST_HOME)/config XDG_DATA_HOME=$(TEST_HOME)/data XDG_CACHE_HOME=$(TEST_HOME)/cache XDG_STATE_HOME=$(TEST_HOME)/state XDG_RUNTIME_DIR=$(TEST_HOME)/run NVIM_LOG_FILE=$(TEST_HOME)/nvim.log
+LUA_DIRS := lua plugin test
 DOC_FILE := doc/agent-review.txt
 
 ifeq ($(shell uname -s),Darwin)
@@ -23,36 +25,39 @@ else
   NVIM_ARCH ?= linux-x86_64
 endif
 
-ifneq ($(NVIM_VERSION),)
+ifeq ($(origin NVIM_PRG),undefined)
   NVIM_DIR := $(DEPDIR)/nvim-$(NVIM_VERSION)-$(NVIM_ARCH)
   NVIM_STAMP := $(NVIM_DIR)/.installed
   NVIM_TARBALL := $(NVIM_DIR).tar.gz
   NVIM_URL := https://github.com/neovim/neovim/releases/download/$(NVIM_VERSION)/nvim-$(NVIM_ARCH).tar.gz
-  TEST_NVIM := $(NVIM_DIR)/nvim-$(NVIM_ARCH)/bin/nvim
+  NVIM_PRG := $(NVIM_DIR)/nvim-$(NVIM_ARCH)/bin/nvim
   TEST_NVIM_DEPS := $(NVIM_STAMP)
-else
-  TEST_NVIM := $(NVIM)
-  TEST_NVIM_DEPS :=
 endif
 
-.PHONY: all help nvim test test-verbose format format-check lint_stylua lint_luacheck lint help-tags help-check check clean
+.PHONY: all help nvim test test-verbose format format-check lint_luacheck lint_stylua lint help-tags help-check check clean
 
 all: help
 
 help:
 	@printf '%s\n' \
-		'agent-review.nvim development targets:' \
-		'  make test          Run the headless test suite' \
-		'  make test-verbose  Run tests with successful cases shown' \
-		'  make format        Format Lua sources with StyLua' \
-		'  make lint          Run Luacheck and StyLua checks' \
-		'  make help-check    Verify the tracked Vim help tags' \
-		'  make check         Run the canonical non-mutating checks' \
-		'  make clean         Remove local test artifacts'
+		'Available targets:' \
+		'  make              Show this help message (default).' \
+		'  make check        Run lint, tests, and Vim-help validation.' \
+		'  make test         Run the isolated Neovim test suite.' \
+		'  make test-verbose Alias for make test (verbose by default).' \
+		'  make format       Format Lua sources.' \
+		'  make format-check Check Lua formatting.' \
+		'  make lint         Run Luacheck and StyLua checks.' \
+		'  make help-tags    Regenerate tracked Vim help tags.' \
+		'  make help-check   Validate the tracked Vim help tags.' \
+		'  make clean        Remove downloaded dependencies and test state.' \
+		'' \
+		'Variables:' \
+		'  NVIM_VERSION=v0.13.0  Select the test binary and harness version.'
 
 nvim: $(TEST_NVIM_DEPS)
 
-ifneq ($(NVIM_VERSION),)
+ifneq ($(NVIM_STAMP),)
 $(NVIM_STAMP):
 	$(CURL) $(NVIM_URL) -o $(NVIM_TARBALL)
 	rm -rf $(NVIM_DIR)
@@ -63,38 +68,42 @@ $(NVIM_STAMP):
 endif
 
 test: $(TEST_NVIM_DEPS)
-	@mkdir -p $(TEST_WORK)
-	@$(TEST_ENV) $(TEST_NVIM) --headless --noplugin -i NONE -n -u tests/minimal_init.lua -c "lua require('tests.runner').run()" -c qa
+	@mkdir -p "$(TEST_WORK)"
+	@mkdir -p -m 700 "$(TEST_HOME)/run"
+	@version="$$( "$(NVIM_PRG)" --version | head -n 1)"; printf '%s\n' "$$version"; test "$$version" = "NVIM $(NVIM_TEST_VERSION)" || { echo 'Neovim binary and test harness versions must match'; exit 1; }
+	$(TEST_ENV) $(MAKE) -f mk/neovim-plugin-test.mk test \
+		NVIM_PRG="$(NVIM_PRG)" NVIM_TEST_VERSION="$(NVIM_TEST_VERSION)" \
+		TEST_FILE="$(TEST_FILE)" TEST_FILTER="$(TEST_FILTER)"
 
-test-verbose: $(TEST_NVIM_DEPS)
-	@mkdir -p $(TEST_WORK)
-	@$(TEST_ENV) $(TEST_NVIM) --headless --noplugin -i NONE -n -u tests/minimal_init.lua -c "lua require('tests.runner').run({ verbose = true })" -c qa
+test-verbose: test
 
 format:
-	$(STYLUA) $(LUA_FILES)
+	$(STYLUA) $(LUA_DIRS)
 
 format-check:
-	$(STYLUA) --color always --check $(LUA_FILES)
-
-lint_stylua: format-check
+	$(STYLUA) --color always --check $(LUA_DIRS)
 
 lint_luacheck:
-	$(LUACHECK) $(LUA_FILES)
+	$(LUACHECK) $(LUA_DIRS)
+
+lint_stylua: format-check
 
 lint: lint_luacheck lint_stylua
 
 help-tags: $(TEST_NVIM_DEPS)
-	@mkdir -p $(TEST_WORK)
-	@$(TEST_ENV) $(TEST_NVIM) --headless --clean -u NONE -i NONE -n -c "helptags doc" -c qa
+	@mkdir -p "$(TEST_WORK)"
+	@mkdir -p -m 700 "$(TEST_HOME)/run"
+	@$(TEST_ENV) "$(NVIM_PRG)" --headless --clean -u NONE -i NONE -n -c "helptags doc" -c qa
 
 help-check: $(TEST_NVIM_DEPS)
 	@rm -rf $(TEST_HELP_DIR)
-	@mkdir -p $(TEST_HELP_DIR)
+	@mkdir -p "$(TEST_HELP_DIR)"
+	@mkdir -p -m 700 "$(TEST_HOME)/run"
 	@cp $(DOC_FILE) $(TEST_HELP_DIR)/
-	@$(TEST_ENV) $(TEST_NVIM) --headless --clean -u NONE -i NONE -n -c "helptags $(TEST_HELP_DIR)" -c qa
+	@$(TEST_ENV) "$(NVIM_PRG)" --headless --clean -u NONE -i NONE -n -c "helptags $(TEST_HELP_DIR)" -c qa
 	@cmp -s doc/tags $(TEST_HELP_DIR)/tags || { echo 'doc/tags is stale; run make help-tags'; exit 1; }
 
 check: lint test help-check
 
 clean:
-	rm -rf $(DEPDIR) $(TEST_HOME) $(TEST_WORK)
+	rm -rf $(DEPDIR) $(TEST_HOME) $(TEST_WORK) .deps

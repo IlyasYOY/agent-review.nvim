@@ -1,3 +1,4 @@
+local t = require "test.setup"
 local health = require "agent-review.health"
 
 local function capture_health()
@@ -24,21 +25,21 @@ local function has_report(reports, level, fragment)
     return false
 end
 
-describe("agent-review health", function()
+t.describe("agent-review health", function()
     local original_executable
     local original_health
 
-    before_each(function()
+    t.before_each(function()
         original_executable = vim.fn.executable
         original_health = vim.health
     end)
 
-    after_each(function()
+    t.after_each(function()
         vim.fn.executable = original_executable
         vim.health = original_health
     end)
 
-    it("reports core runtime and commands", function()
+    t.it("reports core runtime and commands", function()
         local captured, reports = capture_health()
         vim.health = captured
         vim.fn.executable = function()
@@ -47,13 +48,13 @@ describe("agent-review health", function()
 
         health.check()
 
-        assert.truthy(has_report(reports, "start", "agent-review.nvim"))
-        assert.truthy(has_report(reports, "ok", "Neovim 0.11"))
-        assert.truthy(has_report(reports, "ok", ":AgentReview"))
-        assert.truthy(has_report(reports, "ok", "codex is executable"))
+        t.ok(has_report(reports, "start", "agent-review.nvim"))
+        t.ok(has_report(reports, "ok", "Neovim 0.13"))
+        t.ok(has_report(reports, "ok", ":AgentReview"))
+        t.ok(has_report(reports, "ok", "codex is executable"))
     end)
 
-    it("treats optional tools as informational", function()
+    t.it("treats optional tools as informational", function()
         local captured, reports = capture_health()
         vim.health = captured
         vim.fn.executable = function()
@@ -62,10 +63,8 @@ describe("agent-review health", function()
 
         health.check()
 
-        assert.truthy(has_report(reports, "info", "codex is not installed"))
-        assert.truthy(has_report(reports, "info", "opencode is not installed"))
-        assert.truthy(
-            has_report(reports, "info", "vim-dispatch is not installed")
-        )
+        t.ok(has_report(reports, "info", "codex is not installed"))
+        t.ok(has_report(reports, "info", "opencode is not installed"))
+        t.ok(has_report(reports, "info", "vim-dispatch is not installed"))
     end)
 end)

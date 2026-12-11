@@ -16,7 +16,7 @@ CONTENTS                                                    *agent-review*
 ==============================================================================
 1. REQUIREMENTS                                 *agent-review-requirements*
 
-Neovim 0.11 or newer is required. The `codex` and `opencode` executables are
+Neovim 0.13 or newer is required. The `codex` and `opencode` executables are
 optional; install the one used by the corresponding runner. vim-dispatch is
 optional. Without it, the "auto" backend uses Neovim's |:make| command.
 
@@ -144,13 +144,8 @@ Missing optional tools are informational and do not prevent plugin loading.
 9. DEVELOPMENT                                 *agent-review-development*
 
 `make check` runs the canonical non-mutating lint, isolated tests, and tracked
-help validation. Stable compatibility commands are:
+help validation. The upstream harness and binary default to v0.13.0. Run one spec with:
 
-    make test NVIM_VERSION=v0.11.7
-    make test NVIM_VERSION=v0.12.5
-
-Nightly is an additional non-blocking compatibility probe:
-
-    make test NVIM_VERSION=nightly
+    make test TEST_FILE=test/compiler_spec.lua
 
 vim:tw=78:ts=8:noet:ft=help:norl:

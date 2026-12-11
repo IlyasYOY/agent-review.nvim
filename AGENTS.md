@@ -2,13 +2,12 @@
 
 ## Project shape
 
-- Support Neovim 0.11 and newer.
+- Support Neovim 0.13 and newer.
 - Runtime Lua lives under `lua/agent-review/`; startup command registration
   lives in `plugin/agent-review.lua`.
 - Compiler definitions in `compiler/` are public parsing contracts shared by
   Dispatch and the `:make` fallback.
-- Unit specs are colocated with modules as `*_spec.lua`. Compiler and
-  end-to-end integration specs stay under `tests/`.
+- Unit, compiler, and end-to-end integration specs live under `test/`.
 - Public commands are `:AgentReview`, `:CodexReview`, and
   `:OpenCodeReview`.
 
@@ -29,15 +28,9 @@
 
 - `make check` is the canonical non-mutating format, lint, help, and test
   command.
-- `make test` runs the isolated suite with the local Neovim.
-- Before compatibility work is complete, run:
-  - `make test NVIM_VERSION=v0.11.7`
-  - `make test NVIM_VERSION=v0.12.5`
-  - `make test NVIM_VERSION=nightly` as a compatibility probe
-- Run one spec with:
-  `nvim --headless --noplugin -i NONE -n -u tests/minimal_init.lua -c 'lua require("tests.runner").run({ files = { "lua/agent-review/config_spec.lua" }, verbose = true })' -c qa`.
-- Tests must use the isolated XDG directories and ignored `.test-home` or
-  `.test-work` paths, never the user's real state.
+- `make test` runs the upstream harness pinned to Neovim v0.13.0.
+- `make test TEST_FILE=test/config_spec.lua` runs one spec.
+- Tests use the harness's isolated XDG directories, never the user's real state.
 
 ## Style and documentation
 
